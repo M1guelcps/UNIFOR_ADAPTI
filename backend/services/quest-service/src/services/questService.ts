@@ -20,43 +20,101 @@ interface Actor {
 
 export class QuestService {
   static async importEnemQuestions(year: string = "2022") {
-    // Usando a API oficial escolhida com um limite de 50 questões
-    const API_URL = `https://api.enem.dev/v1/exams/${year}/questions?limit=50`;
+    const API_URL = `https://api.enem.dev/v1/exams/${year}/questions`;
+
+    console.log(`[ENEM IMPORT] Iniciando importação do ano ${year}`);
+    console.log(`[ENEM IMPORT] URL: ${API_URL}`);
 
     const response = await fetch(API_URL);
 
     if (!response.ok) {
-      throw new Error(`Falha ao buscar questões da API enem.dev (Status: ${response.status})`);
+      const errorBody = await response.text();
+
+      console.error("[ENEM IMPORT] Erro na API externa:", {
+        status: response.status,
+        body: errorBody,
+      });
+
+      throw new Error(
+        `Falha ao buscar questões da API enem.dev. Status: ${response.status}`
+      );
     }
 
     const data = await response.json();
 
-    // A API enem.dev geralmente retorna os dados dentro de um array
-    const questionsArray = Array.isArray(data) ? data : data.questions;
+    // A API retorna as questões dentro da propriedade "questions"
+    const questionsArray = Array.isArray(data)
+      ? data
+      : data?.questions;
 
-    if (!questionsArray || questionsArray.length === 0) {
-      throw new Error(`Nenhuma questão encontrada para o ano ${year}.`);
+    if (!Array.isArray(questionsArray)) {
+      console.error("[ENEM IMPORT] Estrutura inesperada da API:", data);
+
+      throw new Error(
+        "A API enem.dev retornou uma estrutura de dados inválida."
+      );
     }
 
-    // 1. Mapear o payload da API para o nosso Prisma Schema
-    const questsToInsert = questionsArray.map((item: any) => {
-      return {
-        // Mapeamento dinâmico baseado no padrão da enem.dev
-        statement: item.context || item.statement || item.title || "Enunciado não disponível",
-        options: item.alternatives || item.options || [],
-        correctOption: item.correctAlternative || item.answer || "Não definida",
-        source: `ENEM ${year}`,
-        area: item.discipline || item.area || "Geral",
-      };
-    });
+    if (questionsArray.length === 0) {
+      throw new Error(
+        `Nenhuma questão encontrada para o ano ${year}.`
+      );
+    }
 
-    // 2. Inserir em massa no MySQL (adapti_quest)
-    const result = await prisma.quest.createMany({
-      data: questsToInsert,
-      skipDuplicates: true,
-    });
+    console.log(
+      `[ENEM IMPORT] ${questionsArray.length} questões recebidas`
+    );
 
-    return { importedCount: result.count, year };
+    // Normaliza os dados recebidos da API
+    const questsToInsert = questionsArray.flatMap((item: any) => {
+  const statement = [
+    item.context,
+    item.title,
+  ]
+    .filter((value: any) => typeof value === "string" && value.trim())
+    .join("\n\n");
+
+  const alternatives = Array.isArray(item.alternatives)
+    ? item.alternatives
+    : [];
+
+  const options: QuestOption[] = alternatives
+    .filter(
+      (alternative: any) =>
+        alternative &&
+        typeof alternative.letter === "string" &&
+        typeof alternative.text === "string"
+    )
+    .map((alternative: any) => ({
+      letter: alternative.letter,
+      text: alternative.text,
+    }));
+
+  const correctOption = item.correctAlternative;
+
+  if (
+    !statement ||
+    options.length === 0 ||
+    typeof correctOption !== "string"
+  ) {
+    console.warn(
+      "[ENEM IMPORT] Questão ignorada por dados incompletos:",
+      item.index
+    );
+
+    return [];
+  }
+
+  return [
+    {
+      statement,
+      options,
+      correctOption,
+      source: `ENEM ${year}`,
+      area: item.discipline ?? "Geral",
+    },
+  ];
+});
   }
 
 

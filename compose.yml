@@ -151,7 +151,7 @@ services:
 networks:
   backend:
     driver: bridge
-    internal: true
+    internal: false
 
 volumes:
   mysql_data:
