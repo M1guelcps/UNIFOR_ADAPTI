@@ -2971,3 +2971,115 @@ kbd {
     padding: 14px;
   }
 }
+
+/* ---------- Modal do Tutor IA ---------- */
+
+.modal-tutor {
+  width: min(760px, calc(100vw - 32px));
+  height: min(760px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-tutor-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-tutor-cabecalho > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-tutor-cabecalho > div > span {
+  font-size: 26px;
+}
+
+.modal-tutor-cabecalho h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--text);
+}
+
+.modal-tutor-cabecalho p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.modal-tutor-fechar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.modal-tutor-fechar:hover {
+  background: var(--border);
+}
+
+.modal-tutor-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+
+.modal-tutor-corpo .tutor-explicacao {
+  margin-top: 0;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+.modal-tutor-corpo .tutor-carregando {
+  margin: 0;
+}
+
+.modal-tutor-corpo .tutor-erro {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .modal-tutor {
+    width: calc(100vw - 20px);
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 16px;
+  }
+
+  .modal-tutor-cabecalho {
+    padding: 14px;
+  }
+
+  .modal-tutor-corpo {
+    padding: 14px;
+  }
+
+  .modal-tutor-cabecalho h2 {
+    font-size: 16px;
+  }
+}

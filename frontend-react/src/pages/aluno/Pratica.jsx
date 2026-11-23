@@ -135,102 +135,154 @@ function Resultado({ questoes, respostas, segundos, config, aoRevisar }) {
 }
 
 // ------------------------------------------------------------------
+
+
 function ExplicacaoTutor({ explicacao, carregando, erro, aoSolicitar }) {
-  if (carregando) {
-    return (
-      <section className="tutor-carregando" aria-live="polite">
-        <span className="tutor-spinner" aria-hidden="true" />
-        <div>
-          <strong>O tutor está preparando sua explicação…</strong>
-          <p>Estamos analisando sua resposta e o conteúdo da questão.</p>
-        </div>
-      </section>
-    );
+  const modalRef = useRef(null);
+
+  function abrirModal() {
+    const modal = modalRef.current;
+
+    if (!modal) return;
+
+    if (!modal.open) {
+      modal.showModal();
+    }
+
+    aoSolicitar();
   }
 
-  if (erro) {
-    return (
-      <section className="tutor-erro" role="alert">
-        <p>{erro}</p>
-        <button type="button" className="botao-secundario" onClick={aoSolicitar}>
-          Tentar novamente
-        </button>
-      </section>
-    );
-  }
-
-  if (!explicacao) {
-    return (
-      <button
-        type="button"
-        className="botao-tutor"
-        onClick={aoSolicitar}
-      >
-        ✨ Ver explicação do tutor
-      </button>
-    );
+  function fecharModal() {
+    modalRef.current?.close();
   }
 
   return (
-    <section className="tutor-explicacao" aria-live="polite">
-      <header>
-        <span aria-hidden="true">✨</span>
-        <div>
-          <h2>Explicação do tutor</h2>
-          <p>Uma análise personalizada da sua resposta.</p>
+    <>
+      <button
+        type="button"
+        className="botao-tutor"
+        onClick={abrirModal}
+      >
+        ✨ {explicacao ? "Abrir explicação do tutor" : "Ver explicação do tutor"}
+      </button>
+
+      <dialog
+        ref={modalRef}
+        className="modal largo modal-tutor"
+        aria-labelledby="titulo-modal-tutor"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            fecharModal();
+          }
+        }}
+      >
+        <header className="modal-tutor-cabecalho">
+          <div>
+            <span aria-hidden="true">✨</span>
+            <div>
+              <h2 id="titulo-modal-tutor">Tutor IA</h2>
+              <p>Explicação personalizada da sua resposta</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="modal-tutor-fechar"
+            onClick={fecharModal}
+            aria-label="Fechar explicação"
+          >
+            &times;
+          </button>
+        </header>
+
+        <div className="modal-tutor-corpo">
+          {carregando && (
+            <section className="tutor-carregando" aria-live="polite">
+              <span className="tutor-spinner" aria-hidden="true" />
+              <div>
+                <strong>O tutor está preparando sua explicação…</strong>
+                <p>Estamos analisando sua resposta e o conteúdo da questão.</p>
+              </div>
+            </section>
+          )}
+
+          {erro && !carregando && (
+            <section className="tutor-erro" role="alert">
+              <p>{erro}</p>
+              <button
+                type="button"
+                className="botao-secundario"
+                onClick={aoSolicitar}
+              >
+                Tentar novamente
+              </button>
+            </section>
+          )}
+
+          {explicacao && !carregando && (
+            <section className="tutor-explicacao" aria-live="polite">
+              {explicacao.explicacao && (
+                <section>
+                  <h3>{explicacao.explicacao.titulo}</h3>
+                  <p>{explicacao.explicacao.conteudo}</p>
+                </section>
+              )}
+
+              {explicacao.analiseAluno && (
+                <section>
+                  <h3>📝 Análise da sua resposta</h3>
+                  <p>{explicacao.analiseAluno.conteudo}</p>
+                </section>
+              )}
+
+              {explicacao.contextualizacao && (
+                <section>
+                  <h3>{explicacao.contextualizacao.titulo}</h3>
+                  <p>{explicacao.contextualizacao.conteudo}</p>
+                </section>
+              )}
+
+              {!!explicacao.recomendacoes?.length && (
+                <section>
+                  <h3>📚 O que estudar em seguida</h3>
+                  <ul>
+                    {explicacao.recomendacoes.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {!!explicacao.materiais?.length && (
+                <section>
+                  <h3>Materiais complementares</h3>
+                  <ul>
+                    {explicacao.materiais.map((material, i) => (
+                      <li key={`${material.url}-${i}`}>
+                        <a
+                          href={material.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {material.titulo}
+                        </a>
+                        {material.descricao && <p>{material.descricao}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </section>
+          )}
         </div>
-      </header>
-
-      {explicacao.explicacao && (
-        <section>
-          <h3>{explicacao.explicacao.titulo}</h3>
-          <p>{explicacao.explicacao.conteudo}</p>
-        </section>
-      )}
-
-      {explicacao.analiseAluno && (
-        <section>
-          <h3>📝 Análise da sua resposta</h3>
-          <p>{explicacao.analiseAluno.conteudo}</p>
-        </section>
-      )}
-
-      {explicacao.contextualizacao && (
-        <section>
-          <h3>{explicacao.contextualizacao.titulo}</h3>
-          <p>{explicacao.contextualizacao.conteudo}</p>
-        </section>
-      )}
-
-      {!!explicacao.recomendacoes?.length && (
-        <section>
-          <h3>📚 O que estudar em seguida</h3>
-          <ul>
-            {explicacao.recomendacoes.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!!explicacao.materiais?.length && (
-        <section>
-          <h3>Materiais complementares</h3>
-          <ul>
-            {explicacao.materiais.map((material, i) => (
-              <li key={`${material.url}-${i}`}>
-                <a href={material.url} target="_blank" rel="noopener noreferrer">
-                  {material.titulo}
-                </a>
-                {material.descricao && <p>{material.descricao}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </section>
+      </dialog>
+    </>
   );
 }
+
+
+
+
 
 
 export default function Pratica() {
