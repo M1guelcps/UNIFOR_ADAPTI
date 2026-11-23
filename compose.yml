@@ -111,6 +111,30 @@ services:
       DATABASE_URL: "mysql://adapti_app:${MYSQL_APP_PASSWORD}@mysql:3306/adapti_quest"
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: "1d"
+      AI_TUTOR_URL: "http://ai-tutor-service:3005"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-tutor-service:
+        condition: service_started
+
+    networks:
+      - backend
+
+  # ==========================================
+  # AI TUTOR SERVICE
+  # ==========================================
+  ai-tutor-service:
+    image: localhost/adapti-ai-tutor-service:latest
+    restart: unless-stopped
+
+    env_file:
+      - ./deploy/env/app.env
+
+    environment:
+      PORT: "3005"
+      DATABASE_URL: "mysql://adapti_app:${MYSQL_APP_PASSWORD}@mysql:3306/adapti_tutor"
 
     depends_on:
       mysql:

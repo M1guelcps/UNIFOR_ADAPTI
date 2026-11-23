@@ -2756,3 +2756,218 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ---------- AI Tutor / Explicação da questão ---------- */
+
+.botao-tutor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px 20px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.botao-tutor:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.botao-tutor:focus-visible {
+  outline: 3px solid var(--primary-200);
+  outline-offset: 3px;
+}
+
+/* Carregamento */
+
+.tutor-carregando {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tutor-carregando strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.tutor-carregando p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tutor-spinner {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 3px solid var(--primary-100);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: girar 0.75s linear infinite;
+}
+
+/* Erro */
+
+.tutor-erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--danger-200);
+  border-radius: var(--radius-lg);
+  background: var(--danger-50);
+}
+
+.tutor-erro p {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tutor-erro .botao-secundario {
+  min-height: 40px;
+}
+
+/* Conteúdo da explicação */
+
+.tutor-explicacao {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  animation: tutor-entrar 0.3s ease-out;
+}
+
+.tutor-explicacao > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tutor-explicacao > header > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  background: var(--primary-50);
+  font-size: 23px;
+}
+
+.tutor-explicacao > header h2 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.tutor-explicacao > header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tutor-explicacao > section {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.tutor-explicacao > section h3 {
+  margin: 0 0 10px;
+  color: var(--primary-700);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.tutor-explicacao > section p,
+.tutor-explicacao > section li {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.tutor-explicacao > section p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.tutor-explicacao > section ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.tutor-explicacao a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.tutor-explicacao a:hover {
+  color: var(--primary-700);
+}
+
+@keyframes tutor-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .tutor-explicacao {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .tutor-explicacao > section {
+    padding: 13px;
+  }
+
+  .tutor-explicacao > header h2 {
+    font-size: 16px;
+  }
+
+  .tutor-carregando {
+    padding: 14px;
+  }
+}

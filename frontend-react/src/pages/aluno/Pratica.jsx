@@ -135,6 +135,103 @@ function Resultado({ questoes, respostas, segundos, config, aoRevisar }) {
 }
 
 // ------------------------------------------------------------------
+function ExplicacaoTutor({ explicacao, carregando, erro, aoSolicitar }) {
+  if (carregando) {
+    return (
+      <section className="tutor-carregando" aria-live="polite">
+        <span className="tutor-spinner" aria-hidden="true" />
+        <div>
+          <strong>O tutor está preparando sua explicação…</strong>
+          <p>Estamos analisando sua resposta e o conteúdo da questão.</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (erro) {
+    return (
+      <section className="tutor-erro" role="alert">
+        <p>{erro}</p>
+        <button type="button" className="botao-secundario" onClick={aoSolicitar}>
+          Tentar novamente
+        </button>
+      </section>
+    );
+  }
+
+  if (!explicacao) {
+    return (
+      <button
+        type="button"
+        className="botao-tutor"
+        onClick={aoSolicitar}
+      >
+        ✨ Ver explicação do tutor
+      </button>
+    );
+  }
+
+  return (
+    <section className="tutor-explicacao" aria-live="polite">
+      <header>
+        <span aria-hidden="true">✨</span>
+        <div>
+          <h2>Explicação do tutor</h2>
+          <p>Uma análise personalizada da sua resposta.</p>
+        </div>
+      </header>
+
+      {explicacao.explicacao && (
+        <section>
+          <h3>{explicacao.explicacao.titulo}</h3>
+          <p>{explicacao.explicacao.conteudo}</p>
+        </section>
+      )}
+
+      {explicacao.analiseAluno && (
+        <section>
+          <h3>📝 Análise da sua resposta</h3>
+          <p>{explicacao.analiseAluno.conteudo}</p>
+        </section>
+      )}
+
+      {explicacao.contextualizacao && (
+        <section>
+          <h3>{explicacao.contextualizacao.titulo}</h3>
+          <p>{explicacao.contextualizacao.conteudo}</p>
+        </section>
+      )}
+
+      {!!explicacao.recomendacoes?.length && (
+        <section>
+          <h3>📚 O que estudar em seguida</h3>
+          <ul>
+            {explicacao.recomendacoes.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!!explicacao.materiais?.length && (
+        <section>
+          <h3>Materiais complementares</h3>
+          <ul>
+            {explicacao.materiais.map((material, i) => (
+              <li key={`${material.url}-${i}`}>
+                <a href={material.url} target="_blank" rel="noopener noreferrer">
+                  {material.titulo}
+                </a>
+                {material.descricao && <p>{material.descricao}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </section>
+  );
+}
+
 
 export default function Pratica() {
   const location = useLocation();
@@ -153,6 +250,7 @@ export default function Pratica() {
   const [finalizada, setFinalizada] = useState(false);
   const [entregando, setEntregando] = useState(false);
   const salvou = useRef(false);
+  const [explicacoes, setExplicacoes] = useState({});
 
   const carregar = useCallback(async () => {
     setErro(null);
@@ -201,10 +299,21 @@ export default function Pratica() {
   );
 
   async function enviarResposta(q, letra) {
-    const r = await api("/answers", { method: "POST", body: { questId: q.id, selectedOption: letra } });
-    // O backend só devolve o gabarito quando a resposta está errada
-    return { selecionada: letra, acertou: r.isCorrect, gabarito: r.isCorrect ? letra : r.correctOption };
-  }
+  const r = await api("/answers", {
+    method: "POST",
+    body: {
+      questId: q.id,
+      selectedOption: letra,
+    },
+  });
+
+  return {
+    answerId: r.answerId,
+    selecionada: letra,
+    acertou: r.isCorrect,
+    gabarito: r.isCorrect ? letra : r.correctOption,
+  };
+}
 
   async function responder() {
     if (!questao || corrigida || resposta?.enviando) return;
@@ -219,6 +328,49 @@ export default function Pratica() {
       avisar(`Não foi possível enviar a resposta: ${e.message}`, "erro");
     }
   }
+  async function solicitarExplicacao(q) {
+  const respostaAtual = respostas[q.id];
+
+  if (!respostaAtual?.answerId) {
+    avisar("Não foi possível identificar a resposta enviada.", "erro");
+    return;
+  }
+
+  if (explicacoes[q.id]?.loading || explicacoes[q.id]?.data) {
+    return;
+  }
+
+  setExplicacoes((estado) => ({
+    ...estado,
+    [q.id]: { loading: true, data: null, error: null },
+  }));
+
+  try {
+    const resultado = await api(
+      `/answers/${respostaAtual.answerId}/tutor`,
+      { method: "POST" }
+    );
+
+    setExplicacoes((estado) => ({
+      ...estado,
+      [q.id]: {
+        loading: false,
+        data: resultado.tutor,
+        cached: resultado.cached,
+        error: null,
+      },
+    }));
+  } catch (erro) {
+    setExplicacoes((estado) => ({
+      ...estado,
+      [q.id]: {
+        loading: false,
+        data: null,
+        error: erro.message,
+      },
+    }));
+  }
+}
 
   function concluir(respostasFinais) {
     if (salvou.current) return;
@@ -384,7 +536,14 @@ export default function Pratica() {
               </p>
             )}
             {finalizada && resposta?.acertou === undefined && <p className="feedback branco">Você deixou esta questão em branco.</p>}
-
+            {resposta?.answerId && (
+              <ExplicacaoTutor
+                  explicacao={explicacoes[questao.id]?.data}
+                  carregando={explicacoes[questao.id]?.loading}
+                  erro={explicacoes[questao.id]?.error}
+                  aoSolicitar={() => solicitarExplicacao(questao)}
+                />
+              )}
             <div className="navegacao">
               <button type="button" className="botao-secundario" onClick={() => irPara(indice - 1)} disabled={indice === 0} style={{ visibility: indice === 0 ? "hidden" : "visible" }}>
                 Anterior
