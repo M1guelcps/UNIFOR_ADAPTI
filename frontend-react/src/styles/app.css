@@ -2984,8 +2984,6 @@ kbd {
   border-radius: var(--radius-xl);
   background: var(--surface);
   color: var(--text);
-  display: flex;
-  flex-direction: column;
 }
 
 .modal-tutor-cabecalho {
