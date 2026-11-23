@@ -231,5 +231,44 @@ describe("GeminiTutorModel", () => {
 
       assert.equal(logs[0]!.includes("Tokens="), false);
     });
+
+    it("registra categoria e métrica de cota do Google sem expor detalhes internos", async () => {
+      const providerError = {
+        error: {
+          status: "RESOURCE_EXHAUSTED",
+          message: "detalhe que não deve aparecer no log",
+          details: [{
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [{
+              quotaMetric: "generativelanguage.googleapis.com/generate_requests",
+              quotaId: "quota-interna",
+              quotaDimensions: { project: "projeto-sensivel" },
+            }],
+          }],
+        },
+      };
+      const { model, logs } = modelWith(
+        new ApiError({ message: JSON.stringify(providerError), status: 429 })
+      );
+
+      await assert.rejects(() => model.generateFeedback("x"), TutorRateLimitedError);
+
+      assert.match(logs[0]!, /outcome=http_429 providerStatus=RESOURCE_EXHAUSTED/);
+      assert.match(logs[0]!, /quotaMetric=generativelanguage\.googleapis\.com\/generate_requests/);
+      assert.equal(logs[0]!.includes("quota-interna"), false);
+      assert.equal(logs[0]!.includes("projeto-sensivel"), false);
+      assert.equal(logs[0]!.includes("detalhe que não deve aparecer"), false);
+    });
+
+    it("mantém o log simples quando o erro do provedor não contém JSON válido", async () => {
+      const { model, logs } = modelWith(
+        new ApiError({ message: "mensagem privada", status: 503 })
+      );
+
+      await assert.rejects(() => model.generateFeedback("x"), TutorUnavailableError);
+
+      assert.match(logs[0]!, /outcome=http_503/);
+      assert.equal(logs[0]!.includes("mensagem privada"), false);
+    });
   });
 });

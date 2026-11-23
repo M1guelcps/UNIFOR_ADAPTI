@@ -127,7 +127,67 @@ function isServerError(error: unknown): boolean {
 }
 
 function describeOutcome(error: unknown): string {
-  return error instanceof ApiError ? `http_${error.status}` : "network_error";
+  if (!(error instanceof ApiError)) return "network_error";
+
+  const fields = [`http_${error.status}`];
+  const details = extractProviderDiagnostics(error.message);
+
+  if (details.status) fields.push(`providerStatus=${details.status}`);
+  if (details.quotaMetrics.length) {
+    fields.push(`quotaMetric=${details.quotaMetrics.join(",")}`);
+  }
+
+  return fields.join(" ");
+}
+
+/**
+ * Extrai somente campos conhecidos e não sensíveis do erro JSON do Google.
+ * Nunca registra a mensagem completa, quotaId, dimensões ou identificadores de projeto.
+ */
+function extractProviderDiagnostics(message: string): {
+  status?: string;
+  quotaMetrics: string[];
+} {
+  try {
+    const parsed: unknown = JSON.parse(message);
+    if (!parsed || typeof parsed !== "object") return { quotaMetrics: [] };
+
+    const root = parsed as Record<string, unknown>;
+    const providerError = root.error;
+    if (!providerError || typeof providerError !== "object") return { quotaMetrics: [] };
+
+    const body = providerError as Record<string, unknown>;
+    const status =
+      typeof body.status === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(body.status)
+        ? body.status
+        : undefined;
+
+    const quotaMetrics = new Set<string>();
+    if (Array.isArray(body.details)) {
+      for (const detail of body.details) {
+        if (!detail || typeof detail !== "object") continue;
+
+        const item = detail as Record<string, unknown>;
+        if (typeof item["@type"] !== "string" ||
+            !item["@type"].endsWith(".QuotaFailure")) continue;
+        if (!Array.isArray(item.violations)) continue;
+
+        for (const violation of item.violations) {
+          if (!violation || typeof violation !== "object") continue;
+          const metric = (violation as Record<string, unknown>).quotaMetric;
+
+          if (typeof metric === "string" &&
+              /^[A-Za-z0-9_.:/-]{1,120}$/.test(metric)) {
+            quotaMetrics.add(metric);
+          }
+        }
+      }
+    }
+
+    return { status, quotaMetrics: [...quotaMetrics] };
+  } catch {
+    return { quotaMetrics: [] };
+  }
 }
 
 function extractUsage(response: GenerateContentResponse): ModelUsage {
