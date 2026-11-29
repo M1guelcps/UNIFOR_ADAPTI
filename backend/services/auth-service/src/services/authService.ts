@@ -1,9 +1,11 @@
 import bcrypt from "bcryptjs";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
+import { LogExecution } from "../aspects/logExecution.js";
 
 export class AuthService {
   // 1. Rota de Cadastro: Recebe do Frontend, salva a senha e repassa ao User Service
+  @LogExecution()
   static async register({
   name,
   email,
@@ -69,6 +71,7 @@ export class AuthService {
 
   // 2. Rota de Login: Mantemos como ajustamos antes (chama o User Service para validar)
  // src/services/authService.ts (No Auth Service)
+  @LogExecution()
   static async login(email: string, pass: string) {
     // 1. Busca no banco adapti_auth (onde a senha real está)
     const user = await prisma.user.findUnique({ where: { email } });
@@ -104,6 +107,7 @@ export class AuthService {
   }
 
   // 3. Rotas internas: o User Service avisa quando o admin edita ou exclui alguém.
+  @LogExecution()
   static async updateCredentials(id: string, { name, email }: { name?: string; email?: string }) {
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
@@ -125,6 +129,7 @@ export class AuthService {
     return { id: updated.id, name: updated.name, email: updated.email };
   }
 
+  @LogExecution()
   static async deleteCredentials(id: string) {
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
