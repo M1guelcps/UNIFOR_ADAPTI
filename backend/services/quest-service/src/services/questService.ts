@@ -106,16 +106,50 @@ export class QuestService {
   }
 
   return [
-    {
+        {
       statement,
-      options,
+      options: options.map((option) => ({
+        letter: option.letter,
+        text: option.text,
+      })),
       correctOption,
       source: `ENEM ${year}`,
       area: item.discipline ?? "Geral",
     },
   ];
 });
+
+      // Busca questões já importadas para este ano.
+    const existingQuests = await prisma.quest.findMany({
+      where: { source: `ENEM ${year}` },
+      select: { statement: true },
+    });
+
+    // Evita duplicações tanto no banco quanto na resposta da API.
+    const existingStatements = new Set(
+      existingQuests.map((quest) => quest.statement)
+    );
+
+    const newQuests = questsToInsert.filter((quest) => {
+      if (existingStatements.has(quest.statement)) {
+        return false;
+      }
+
+      existingStatements.add(quest.statement);
+      return true;
+    });
+
+    const result = await prisma.quest.createMany({
+      data: newQuests,
+    });
+
+    return {
+      year,
+      importedCount: result.count,
+    };
+
   }
+
 
 
   static async listQuests(page: number = 1, limit: number = 10) {
