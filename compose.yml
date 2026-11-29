@@ -25,6 +25,31 @@ services:
       retries: 15
       start_period: 40s
 
+
+
+
+    # ==========================================
+  # EMAIL SERVICE
+  # ==========================================
+  email-service:
+    image: localhost/adapti-email-service:latest
+    restart: unless-stopped
+
+    env_file:
+      - ./deploy/env/app.env
+
+    environment:
+      PORT: "3006"
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3006/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    networks:
+      - backend
   # ==========================================
   # AUTH SERVICE
   # ==========================================
@@ -44,6 +69,8 @@ services:
 
     depends_on:
       mysql:
+        condition: service_healthy
+      email-service:
         condition: service_healthy
 
     networks:

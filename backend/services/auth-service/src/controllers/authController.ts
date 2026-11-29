@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import { AuthService } from "../services/authService.js";
+import {
+  PasswordResetService,
+  InvalidResetTokenError,
+} from "../services/passwordResetService.js";
 
 export class AuthController {
   static async register(req: Request, res: Response) {
@@ -55,6 +59,80 @@ export class AuthController {
       console.error("[AUTH LOGIN ERROR]:", error.message);
       // Retorna 401 Unauthorized para falhas de autenticação
       return res.status(401).json({ error: error.message || "Credenciais inválidas." });
+    }
+  }
+
+    static async forgotPassword(req: Request, res: Response) {
+    const { email } = req.body ?? {};
+
+    if (typeof email !== "string") {
+      return res.status(400).json({
+        error: "Informe um e-mail válido.",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (
+      normalizedEmail.length > 254 ||
+      !emailRegex.test(normalizedEmail)
+    ) {
+      return res.status(400).json({
+        error: "Informe um e-mail válido.",
+      });
+    }
+
+    void PasswordResetService.requestReset(normalizedEmail).catch(
+      (error: unknown) => {
+        const errorType =
+          error instanceof Error ? error.name : "UnknownError";
+
+        console.error("[AUTH PASSWORD RESET REQUEST ERROR]:", errorType);
+      },
+    );
+
+    return res.status(202).json({
+      message:
+        "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.",
+    });
+  }
+
+  static async resetPassword(req: Request, res: Response) {
+    const { token, newPassword } = req.body ?? {};
+
+    if (
+      typeof token !== "string" ||
+      !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+      typeof newPassword !== "string" ||
+      newPassword.length < 8 ||
+      Buffer.byteLength(newPassword, "utf8") > 72
+    ) {
+      return res.status(400).json({
+        error: "Dados inválidos. Verifique o link e a nova senha.",
+      });
+    }
+
+    try {
+      await PasswordResetService.resetPassword(token, newPassword);
+
+      return res.status(204).send();
+    } catch (error: unknown) {
+      if (error instanceof InvalidResetTokenError) {
+        return res.status(400).json({
+          error: "Link de redefinição inválido ou expirado.",
+        });
+      }
+
+      const errorType =
+        error instanceof Error ? error.name : "UnknownError";
+
+      console.error("[AUTH PASSWORD RESET ERROR]:", errorType);
+
+      return res.status(500).json({
+        error: "Não foi possível redefinir a senha.",
+      });
     }
   }
 
