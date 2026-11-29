@@ -87,12 +87,74 @@ jobs:
       - name: Build
         run: npm run build
 
-  release:
-    name: Publish GitHub Release
+  publish-images:
+    name: Publish Docker Images - ${{ matrix.name }}
     runs-on: ubuntu-latest
     needs:
       - backend
       - frontend
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: auth-service
+            context: backend/services/auth-service
+          - name: user-service
+            context: backend/services/user-service
+          - name: quest-service
+            context: backend/services/quest-service
+          - name: answer-service
+            context: backend/services/answer-service
+          - name: ai-tutor-service
+            context: backend/services/ai-tutor-service
+          - name: email-service
+            context: backend/services/email-service
+          - name: gateway
+            context: gateway
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/adapti-${{ matrix.name }}
+          tags: |
+            type=ref,event=tag
+            type=raw,value=latest
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs:
+      - publish-images
     if: startsWith(github.ref, 'refs/tags/v')
 
     permissions:
